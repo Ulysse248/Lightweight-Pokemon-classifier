@@ -6,24 +6,50 @@ Identify one Pokémon in a picture with a compact PyTorch classifier. Drop a fil
 
 ## Quick start
 
-Download and extract the repository or clone it with Git. Open a terminal in the folder containing `best.pt`. Use Python 3.11 or 3.12 with standard library LZMA support.
+Clone or download the repository and open a terminal in the folder containing `best.pt`. The trained model is included.
 
-**macOS or Linux**
+### macOS and Linux
+
+Use [pyenv](https://github.com/pyenv/pyenv#installation) with [pyenv-virtualenv](https://github.com/pyenv/pyenv-virtualenv#installation). If you already have both configured, skip to the project setup.
+
+On macOS with Homebrew and zsh, run these commands once in a new terminal:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+brew install pyenv pyenv-virtualenv xz
+echo 'eval "$(pyenv init - zsh)"' >> ~/.zshrc
+echo 'eval "$(pyenv virtualenv-init -)"' >> ~/.zshrc
+exec zsh
+```
+
+On Linux, follow the installation links above and install the Python build dependencies first, including `liblzma-dev` on Debian or Ubuntu.
+
+**Project setup** — run once from the repository root.
+
+```bash
+pyenv install -s 3.12.11
+pyenv virtualenv 3.12.11 pokemon-classifier
+pyenv local pokemon-classifier
+python -c "import lzma; print('LZMA ready')"
 python -m pip install -r requirements.txt
 python app.py
 ```
 
-**Windows PowerShell**
+The local selection is saved in `.python-version`, which Git ignores. Next time, open the project folder in your terminal and run `python app.py`.
+
+If the LZMA check fails, install the XZ development libraries before building Python. Use a fresh Python version and environment name in the setup commands. An existing Python build will be reused by `pyenv install -s`.
+
+### Windows PowerShell
+
+Install [pyenv-win](https://github.com/pyenv-win/pyenv-win#installation), reopen PowerShell and run the following in the project folder. This installs packages directly into the selected Python version, so other projects using that version will share them.
 
 ```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
+pyenv install 3.12.10
+pyenv local 3.12.10
+python -m pip install -r requirements.txt
+python app.py
 ```
+
+### Using the app
 
 The app opens [localhost:8765](http://127.0.0.1:8765/). Keep the terminal open while you use it. Press **Ctrl+C** to stop. If the browser doesn't open, visit the link manually.
 
@@ -35,7 +61,7 @@ The included weights and reference thumbnails work offline after installation. T
 
 ## Command line
 
-Run these commands in the activated environment. On Windows you can replace `python` with `.\.venv\Scripts\python.exe`. Substitute your own image paths.
+Run these commands from the repository root after setup. Substitute your own image paths.
 
 ```bash
 python predict.py best.pt photo.png
