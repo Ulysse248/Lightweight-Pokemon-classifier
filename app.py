@@ -1,4 +1,5 @@
 """Run python app.py alongside best.pt and model.py."""
+import errno
 import io
 import json
 import sys
@@ -62,8 +63,14 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     with torch.inference_mode():
         net(torch.zeros(1, 3, size, size))
-    with HTTPServer(("127.0.0.1", 8765), Handler) as server:
-        url = "http://127.0.0.1:8765/"
+    try:
+        server = HTTPServer(("127.0.0.1", 8765), Handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+    with server:
+        url = f"http://127.0.0.1:{server.server_port}/"
         print(url, "  Press Ctrl+C to stop.", flush=True)
         if "--no-browser" not in sys.argv:
             webbrowser.open(url)

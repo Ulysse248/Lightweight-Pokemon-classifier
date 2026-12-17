@@ -60,7 +60,7 @@ python app.py
 
 ### Using the app
 
-The app opens [localhost:8765](http://127.0.0.1:8765/). Keep the terminal open while you use it. Press **Ctrl+C** to stop. If the browser doesn't open, visit the link manually.
+The app uses port 8765 by default and automatically selects a free port if needed. Keep the terminal open while you use it. Press **Ctrl+C** to stop. If the browser doesn't open, open the URL printed in your terminal.
 
 - **Choose**, **drop** or **paste** an image with ⌘V or Ctrl+V. Copy the image itself, not its URL.
 - Use JPEG, PNG or WebP up to 20 MiB and 32 megapixels. Crop busy scenes around one Pokémon.
