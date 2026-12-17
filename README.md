@@ -4,7 +4,13 @@ Identify one Pokémon in a picture with a compact PyTorch classifier. Drop a fil
 
 **1,010 species** · **5.9 MiB checkpoint** · **160 × 160 RGB input** · **Runs locally on CPU**
 
-## Quick start
+## [Try Pokémon ID in your browser](https://ulysse248.github.io/Lightweight-Pokemon-classifier/)
+
+Drop, paste or choose an image. The site downloads the model and ONNX Runtime Web automatically. Images stay on your device. Use a current browser with WebAssembly SIMD support. No Python installation is needed for the hosted version.
+
+The timer measures the model run only. Browser resizing can produce slightly different scores and rankings from Pillow. The test metrics below refer to the PyTorch pipeline.
+
+## Run locally with Python
 
 ### Clone the repository
 
@@ -138,6 +144,21 @@ Training downloads ImageNet weights on the first run unless you use `--scratch`.
 | `model.py` · `predict.py` | Model definition, preprocessing, prediction and export |
 | `benchmark.py` | CPU latency measurement |
 | `prepare.py` · `train.py` · `smoke.py` | Dataset preparation, training and synthetic pipeline check |
+
+## Browser deployment
+
+The static site lives in `docs/`. To preview it locally, run `python -m http.server 8080 --bind 127.0.0.1 --directory docs` and open [localhost:8080](http://127.0.0.1:8080/).
+
+In GitHub Settings → Pages, select **Deploy from a branch**, choose **main** and **/docs**, then save. Future pushes to this folder publish updates. No build step or Python server is needed on GitHub.
+
+To regenerate the ONNX file after replacing `best.pt` with a checkpoint using the same ordered labels, run the following in the Python environment:
+
+```bash
+python -m pip install onnx==1.17.0
+python export_web.py
+```
+
+Commit the resulting `docs/model.onnx`. The app uses single-threaded WebAssembly. ONNX Runtime Web 1.22.0 and its license and third-party notices are bundled under `docs/vendor/`.
 
 ## Credits
 

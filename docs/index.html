@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pokémon ID</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f9;color:#192338;font:16px system-ui,sans-serif}
+main{width:min(920px,92%);margin:9vh auto}header,.line,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:30px;letter-spacing:-1.3px;display:flex;align-items:center;gap:13px}
+i{width:35px;height:35px;border:3px solid;border-radius:50%;background:radial-gradient(circle,white 18%,#192338 20% 31%,transparent 33%),linear-gradient(#ff5757 44%,#192338 44% 56%,white 56%);transform:rotate(-25deg)}
+small,footer,p{color:#657187;font-size:14px}header small{white-space:nowrap;color:#12705d;background:#dcf4ea;padding:7px 12px;border-radius:30px}
+article{background:white;border:1px solid #e3e7ed;border-radius:24px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:36px;box-shadow:0 10px 40px #18285009}
+button{color:inherit;font:inherit;cursor:pointer;position:relative;background:#f7f9ff;border:2px dashed #becbec;border-radius:16px;min-height:380px;overflow:hidden;padding:18px}
+button:hover,button.active{border-color:#375edd;background:#ecf0ff}
+svg{display:block;margin:0 auto 20px;color:#395cd6}button strong{font-size:20px;letter-spacing:-.6px}
+button span{display:inline-block;background:#3154cd;color:white;padding:11px 19px;border-radius:10px;font-weight:600;font-size:14px;margin-top:12px}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white;padding:12px}
+section{padding:4px 10px 4px 0}h2{font-size:20px;letter-spacing:-.6px;margin:6px 0}
+output{font:600 14px ui-monospace,monospace;background:#eff3ff;color:#3154cd;padding:7px 10px;border-radius:8px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;margin-top:12px;font-variant-numeric:tabular-nums}.row:first-child{color:#3154cd;font-weight:700}
+.track{height:8px;border-radius:8px;background:#edf0f5;margin-top:9px;overflow:hidden}.track div{height:100%;background:#a2b3ec;border-radius:8px}.row:first-child .track div{background:#3154cd}
+footer{margin:16px 4px;flex-wrap:wrap}#status{overflow-wrap:anywhere}
+@media(max-width:720px){main{margin:3vh auto}article{grid-template-columns:1fr;gap:18px;padding:16px}button{min-height:270px}section{padding:4px}h1{font-size:24px}}
+.thumb{width:52px;height:52px;background:#f5f6fa;border-radius:10px}
+.thumb.ready{background-image:url(tiles.webp);background-size:3200% 3200%;background-repeat:no-repeat}
+.row .line span{overflow-wrap:anywhere}
+@media(max-width:420px){header small{font-size:11px;padding:6px}h1{font-size:21px;gap:7px}.line{gap:5px}h2{font-size:17px}}
+</style>
+<main><header><h1><i></i>Pokémon ID</h1><small>Loading model…</small></header>
+<article><button id="drop" aria-label="Choose, drop or paste an image">
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
+<strong>Drop or paste an image</strong><p>JPG, PNG or WebP · Up to 20 MB</p><span>Choose image</span><img hidden alt="Selected image"></button>
+<input type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<section aria-live="polite"><div class="line"><h2>Top 5 predictions</h2><output title="Model inference only">— ms</output></div><div id="rows"></div></section></article>
+<footer><span id="status" role="status">Images stay on this device.</span><span>Time measures model inference only.</span></footer></main>
+<script src="vendor/ort.wasm.min.js"></script>
+<script src="inference.js"></script>
+</html>
