@@ -6,7 +6,16 @@ Identify one Pokémon in a picture with a compact PyTorch classifier. Drop a fil
 
 ## Quick start
 
-Clone or download the repository and open a terminal in the folder containing `best.pt`. The trained model is included.
+### Clone the repository
+
+Open a terminal in the directory where you want to keep the project. Run these commands on macOS, Linux or Windows:
+
+```bash
+git clone https://github.com/Ulysse248/Lightweight-Pokemon-classifier.git
+cd Lightweight-Pokemon-classifier
+```
+
+The trained model (`best.pt`) is included. Continue with the setup for your operating system from this folder.
 
 ### macOS and Linux
 
