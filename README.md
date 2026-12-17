@@ -6,7 +6,7 @@ Identify one Pokémon in a picture with a compact PyTorch classifier. Drop a fil
 
 ## [Try Pokémon ID in your browser](https://ulysse248.github.io/Lightweight-Pokemon-classifier/)
 
-Drop, paste or choose an image. The site downloads the model and ONNX Runtime Web automatically. Images stay on your device. Use a current browser with WebAssembly SIMD support. No Python installation is needed for the hosted version.
+Drop, paste or choose an image. Drag a rectangle around one Pokémon, then press **Identify crop**. Move the rectangle or resize it by its corners. To use the whole image, press **Identify** without drawing a box, or choose **Reset** first. The site downloads the model and ONNX Runtime Web automatically. Images stay on your device. Use a current browser with WebAssembly SIMD support. No Python installation is needed for the hosted version.
 
 The timer measures the model run only. Browser resizing can produce slightly different scores and rankings from Pillow. The test metrics below refer to the PyTorch pipeline.
 

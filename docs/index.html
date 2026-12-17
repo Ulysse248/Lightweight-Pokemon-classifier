@@ -12,7 +12,23 @@ button{color:inherit;font:inherit;cursor:pointer;position:relative;background:#f
 button:hover,button.active{border-color:#375edd;background:#ecf0ff}
 svg{display:block;margin:0 auto 20px;color:#395cd6}button strong{font-size:20px;letter-spacing:-.6px}
 button span{display:inline-block;background:#3154cd;color:white;padding:11px 19px;border-radius:10px;font-weight:600;font-size:14px;margin-top:12px}
-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:white;padding:12px}
+#editor{min-width:0}
+#editor p{margin:0 0 10px}
+#stage{height:clamp(240px,40vh,375px);background:#f5f6fa;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+#photo{position:relative;touch-action:none;user-select:none;cursor:crosshair;overflow:hidden;background:white}
+#photo img{display:block;width:100%;height:100%;pointer-events:none}
+#box{position:absolute;box-shadow:0 0 0 1000px #101c3988,inset 0 0 0 2px white,inset 0 0 0 3px #3154cd;cursor:move}
+#box span{position:absolute;width:26px;height:26px;display:grid;place-items:center}
+#box span:after{content:"";width:10px;height:10px;border:2px solid white;background:#3154cd;border-radius:50%}
+[data-edge^=n]{top:-6px}[data-edge^=s]{bottom:-6px}
+[data-edge$=w]{left:-6px}[data-edge$=e]{right:-6px}
+[data-edge=nw],[data-edge=se]{cursor:nwse-resize}
+[data-edge=ne],[data-edge=sw]{cursor:nesw-resize}
+#actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#actions button{min-height:42px;padding:8px 11px;font-size:14px;font-weight:600;border:1px solid #d6deef;border-radius:10px}
+#actions #identify{flex:1;background:#3154cd;color:white;border:0}
+#actions button:disabled{opacity:.5;cursor:default}
+#actions #identify:hover{background:#2344b9}
 section{padding:4px 10px 4px 0}h2{font-size:20px;letter-spacing:-.6px;margin:6px 0}
 output{font:600 14px ui-monospace,monospace;background:#eff3ff;color:#3154cd;padding:7px 10px;border-radius:8px}
 .row{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;margin-top:12px;font-variant-numeric:tabular-nums}.row:first-child{color:#3154cd;font-weight:700}
@@ -27,7 +43,14 @@ footer{margin:16px 4px;flex-wrap:wrap}#status{overflow-wrap:anywhere}
 <main><header><h1><i></i>Pokémon ID</h1><small>Loading model…</small></header>
 <article><button id="drop" aria-label="Choose, drop or paste an image">
 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
-<strong>Drop or paste an image</strong><p>JPG, PNG or WebP · Up to 20 MB</p><span>Choose image</span><img hidden alt="Selected image"></button>
+<strong>Drop or paste an image</strong><p>JPG, PNG or WebP · Up to 20 MB</p><span>Choose image</span></button>
+<div id="editor" hidden>
+<p id="hint">Drag to crop or identify the full image.</p>
+<div id="stage"><div id="photo"><img alt="Selected image" draggable="false">
+<div id="box" hidden><span data-edge="nw"></span><span data-edge="ne"></span><span data-edge="sw"></span><span data-edge="se"></span></div>
+</div></div>
+<div id="actions"><button id="replace">Replace</button><button id="reset" disabled>Reset</button><button id="identify">Identify</button></div>
+</div>
 <input type="file" accept="image/png,image/jpeg,image/webp" hidden>
 <section aria-live="polite"><div class="line"><h2>Top 5 predictions</h2><output title="Model inference only">— ms</output></div><div id="rows"></div></section></article>
 <footer><span id="status" role="status">Images stay on this device.</span><span>Time measures model inference only.</span></footer></main>

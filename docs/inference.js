@@ -23,12 +23,12 @@ function preprocess(source) {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, size, size);
-  const w = source.naturalWidth, h = source.naturalHeight;
+  const [x, y, w, h] = region();
   const scale = size / Math.max(w, h);
   const width = Math.max(1, Math.round(w * scale));
   const height = Math.max(1, Math.round(h * scale));
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, Math.round((size-width)/2), Math.round((size-height)/2), width, height);
+  ctx.drawImage(source, x, y, w, h, Math.round((size-width)/2), Math.round((size-height)/2), width, height);
   const pixels = ctx.getImageData(0, 0, size, size).data;
   const plane = size * size, values = new Float32Array(3 * plane);
   const mean = [.485, .456, .406], std = [.229, .224, .225];
@@ -71,16 +71,99 @@ function render(data){
  }}
 render();
 
+const editor = $('#editor'), photo = $('#photo'), stage = $('#stage');
+const box = $('#box'), identify = $('#identify'), reset = $('#reset');
+let crop = null, drag = null;
+
+// Store edges as fractions of the original, independent of screen size.
+function region() {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  if (!crop) return [0, 0, w, h];
+  const x = Math.floor(crop.l*w), y = Math.floor(crop.t*h);
+  return [x, y, Math.ceil(crop.r*w)-x, Math.ceil(crop.b*h)-y];
+}
+
+function fit() {
+  if (editor.hidden || !img.naturalWidth) return;
+  const scale = Math.min(stage.clientWidth/img.naturalWidth, stage.clientHeight/img.naturalHeight);
+  photo.style.width = img.naturalWidth*scale+'px';
+  photo.style.height = img.naturalHeight*scale+'px';
+}
+new ResizeObserver(fit).observe(stage);
+
+function update(next) {
+  crop = next;
+  box.hidden = !crop;
+  reset.disabled = !crop;
+  identify.textContent = crop ? 'Identify crop' : 'Identify';
+  $('#hint').textContent = crop
+    ? 'Move the box or drag a corner to resize.'
+    : 'Drag to crop or identify the full image.';
+  if (!crop) return;
+  Object.assign(box.style, {
+    left: crop.l*100+'%', top: crop.t*100+'%',
+    width: (crop.r-crop.l)*100+'%', height: (crop.b-crop.t)*100+'%'
+  });
+}
+
+function clearResults() {
+  ++seq;
+  render();
+  identify.disabled = false;
+  msg.textContent = 'Images stay on this device.';
+}
+
+const clamp = (v, max=1) => Math.max(0, Math.min(v, max));
+function point(e) {
+  const r = photo.getBoundingClientRect();
+  return [clamp((e.clientX-r.left)/r.width), clamp((e.clientY-r.top)/r.height)];
+}
+photo.onpointerdown = e => {
+  if (drag || e.button !== 0) return;
+  photo.setPointerCapture(e.pointerId);
+  const [x,y] = point(e);
+  drag = {id:e.pointerId, x, y, before:crop, move:e.target===box, edge:e.target.dataset.edge};
+};
+photo.onpointermove = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const [x,y] = point(e);
+  const {before, edge, move} = drag;
+  let next;
+  if (move) {
+    const w=before.r-before.l, h=before.b-before.t;
+    const l=clamp(before.l+x-drag.x,1-w), t=clamp(before.t+y-drag.y,1-h);
+    next={l,t,r:l+w,b:t+h};
+  } else {
+    const ax = edge ? (edge.endsWith('w') ? before.r : before.l) : drag.x;
+    const ay = edge ? (edge.startsWith('n') ? before.b : before.t) : drag.y;
+    if (Math.abs(x-ax)*photo.clientWidth < 18 || Math.abs(y-ay)*photo.clientHeight < 18) return;
+    next={l:Math.min(x,ax),t:Math.min(y,ay),r:Math.max(x,ax),b:Math.max(y,ay)};
+  }
+  if (!drag.changed) clearResults();
+  drag.changed = true;
+  update(next);
+};
+photo.onlostpointercapture = e => {
+  if (drag?.id === e.pointerId) drag = null;
+};
+photo.onpointercancel = e => {
+  if (drag?.id === e.pointerId) update(drag.before);
+};
+reset.onclick = () => { clearResults(); update(null); };
+$('#replace').onclick = () => input.click();
+
 async function run(file) {
   if (!file) return;
-  const id = ++seq;
-  render();
-  img.hidden = true;
-  if (img.src) URL.revokeObjectURL(img.src);
   if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 20*1024**2) {
     msg.textContent = 'Choose a JPG, PNG or WebP up to 20 MB.';
     return;
   }
+  clearResults();
+  const id = seq;
+  drag = null;
+  editor.hidden = true;
+  drop.hidden = false;
+  if (img.src) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(file);
   try {
     await img.decode();
@@ -89,7 +172,20 @@ async function run(file) {
       msg.textContent = 'Choose an image under 32 megapixels.';
       return;
     }
-    img.hidden = false;
+    drop.hidden = true;
+    editor.hidden = false;
+    fit();
+    update(null);
+    identify.focus({preventScroll:true});
+  } catch {
+    if (id === seq) msg.textContent = 'Could not open this image. Try another file.';
+  }
+}
+
+identify.onclick = async () => {
+  const id = ++seq;
+  identify.disabled = true;
+  try {
     msg.textContent = session ? 'Identifying…' : 'Waiting for the model…';
     await ready;
     if (id !== seq) return;
@@ -103,13 +199,15 @@ async function run(file) {
     const ms = performance.now() - start;
     if (id !== seq) return;
     render({ms, predictions: rank(logits.data)});
-    msg.textContent = 'Click, drop or paste another image to try again.';
+    msg.textContent = 'Adjust the selection or replace the image to try again.';
   } catch (error) {
     if (id !== seq) return;
     console.error(error);
     msg.textContent = 'Could not classify this image. Try another JPG, PNG or WebP.';
+  } finally {
+    if (id === seq) identify.disabled = false;
   }
-}
+};
 const shortcut=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘V':'Ctrl+V';
 drop.querySelector('p').prepend(shortcut+' · ');
 window.addEventListener('paste',event=>{
