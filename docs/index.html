@@ -39,21 +39,37 @@ footer{margin:16px 4px;flex-wrap:wrap}#status{overflow-wrap:anywhere}
 .thumb.ready{background-image:url(tiles.webp);background-size:3200% 3200%;background-repeat:no-repeat}
 .row .line span{overflow-wrap:anywhere}
 @media(max-width:420px){header small{font-size:11px;padding:6px}h1{font-size:21px;gap:7px}.line{gap:5px}h2{font-size:17px}}
+[hidden]{display:none!important}
+#steps{display:flex;gap:12px;align-items:center;margin:8px 0 20px;font-size:14px;color:#66758a}
+#steps span[aria-current]{color:#284dc6;font-weight:700}
+#steps span+span:before{content:'›';margin-right:12px;color:#97a3ba}
+article:not(.results){grid-template-columns:1fr}
+#stage{height:clamp(260px,52vh,560px)}
+#actions #identify{flex:0 1 auto;margin-left:auto;padding-inline:20px}
+#actions button{min-height:44px}
+#editor h2{margin:0 0 5px}
+#preview{width:100%;height:315px;object-fit:contain;display:block}
+#summary button{min-height:42px;padding:8px 14px;font-size:14px;font-weight:600;border:1px solid #d6deef;border-radius:10px}
+#summary{min-width:0}
+@media(max-width:540px){#actions #identify{flex:1;padding-inline:8px}#stage{height:42vh}#preview{height:185px}#steps{gap:7px;font-size:13px}}
 </style>
 <main><header><h1><i></i>Pokémon ID</h1><small>Loading model…</small></header>
+<nav id="steps" aria-label="Identification steps"><span aria-current="step">1. Choose image</span><span>2. Crop</span><span>3. Results</span></nav>
 <article><button id="drop" aria-label="Choose, drop or paste an image">
 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg>
 <strong>Drop or paste an image</strong><p>JPG, PNG or WebP · Up to 20 MB</p><span>Choose image</span></button>
 <div id="editor" hidden>
-<p id="hint">Drag to crop or identify the full image.</p>
+<h2 tabindex="-1">Crop your image</h2><p id="hint">Drag to crop or identify the full image.</p>
 <div id="stage"><div id="photo"><img alt="Selected image" draggable="false">
 <div id="box" hidden><span data-edge="nw"></span><span data-edge="ne"></span><span data-edge="sw"></span><span data-edge="se"></span></div>
 </div></div>
 <div id="actions"><button id="replace">Replace</button><button id="reset" disabled>Reset</button><button id="identify">Identify</button></div>
 </div>
 <input type="file" accept="image/png,image/jpeg,image/webp" hidden>
-<section aria-live="polite"><div class="line"><h2>Top 5 predictions</h2><output title="Model inference only">— ms</output></div><div id="rows"></div></section></article>
+<div id="summary" hidden><canvas id="preview" aria-label="Classified region"></canvas>
+<div class="line"><button id="edit">Edit crop</button><button id="another">New image</button></div></div>
+<section hidden aria-live="polite"><div class="line"><h2>Top 5 predictions</h2><output title="Model inference only">— ms</output></div><div id="rows"></div></section></article>
 <footer><span id="status" role="status">Images stay on this device.</span><span>Time measures model inference only.</span></footer></main>
 <script src="vendor/ort.wasm.min.js"></script>
-<script src="inference.js"></script>
+<script src="inference.js?v=3"></script>
 </html>

@@ -6,7 +6,7 @@ Identify one Pokémon in a picture with a compact PyTorch classifier. Drop a fil
 
 ## [Try Pokémon ID in your browser](https://ulysse248.github.io/Lightweight-Pokemon-classifier/)
 
-Drop, paste or choose an image. Drag a rectangle around one Pokémon, then press **Identify crop**. Move the rectangle or resize it by its corners. To use the whole image, press **Identify** without drawing a box, or choose **Reset** first. The site downloads the model and ONNX Runtime Web automatically. Images stay on your device. Use a current browser with WebAssembly SIMD support. No Python installation is needed for the hosted version.
+Drop, paste or choose an image. Drag a rectangle around one Pokémon, then press **Identify crop**. Move the rectangle or resize it by its corners. To use the whole image, press **Use full image**. **Reset** removes the selection. On the results screen, **Edit crop** returns to the same image. The site downloads the model and ONNX Runtime Web automatically. Images stay on your device. Use a current browser with WebAssembly SIMD support. No Python installation is needed for the hosted version.
 
 The timer measures the model run only. Browser resizing can produce slightly different scores and rankings from Pillow. The test metrics below refer to the PyTorch pipeline.
 
@@ -65,6 +65,8 @@ python app.py
 ```
 
 ### Using the app
+
+Both interfaces follow **Choose image → Crop → Results**. The app waits for **Identify crop** or **Use full image** before running the classifier.
 
 The app uses port 8765 by default and automatically selects a free port if needed. Keep the terminal open while you use it. Press **Ctrl+C** to stop. If the browser doesn't open, open the URL printed in your terminal.
 
@@ -140,7 +142,7 @@ Training downloads ImageNet weights on the first run unless you use `--scratch`.
 | File | Purpose |
 | --- | --- |
 | `best.pt` | Trained weights, ordered labels, architecture and input size |
-| `app.py` · `index.html` | Local server, browser interface and embedded reference thumbnails |
+| `app.py` · `docs/` | Local PyTorch server and shared three-step browser interface |
 | `model.py` · `predict.py` | Model definition, preprocessing, prediction and export |
 | `benchmark.py` | CPU latency measurement |
 | `prepare.py` · `train.py` · `smoke.py` | Dataset preparation, training and synthetic pipeline check |

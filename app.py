@@ -19,13 +19,20 @@ prepare = transform(size)
 
 
 @torch.inference_mode()
-def classify(raw):
+def classify(raw, crop=None):
     stream = io.BytesIO(raw)
     with Image.open(stream) as im:
         if im.width * im.height > 32_000_000:
             raise ValueError("Too many pixels")
     stream.seek(0)
-    x = prepare(rgb(stream)).unsqueeze(0)
+    image = rgb(stream)
+    if crop:
+        left, top, width, height = map(int, crop.split(","))
+        if not (0 <= left < left + width <= image.width and
+                0 <= top < top + height <= image.height):
+            raise ValueError("Invalid crop")
+        image = image.crop((left, top, left + width, top + height))
+    x = prepare(image).unsqueeze(0)
     start = time.perf_counter_ns()
     logits = net(x)
     elapsed = (time.perf_counter_ns() - start) / 1e6
@@ -43,9 +50,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path != "/":
+        docs = ROOT / "docs"
+        path = self.path.partition("?")[0]
+        if path in ("/", "/index.html"):
+            page = (docs / "index.html").read_text(encoding="utf-8")
+            page = page.replace('<html lang="en">', '<html lang="en" data-pytorch>')
+            page = page.replace('<script src="vendor/ort.wasm.min.js"></script>', '')
+            return self.send(page.encode(), "text/html; charset=utf-8")
+        types = {"/inference.js": "text/javascript; charset=utf-8",
+                 "/tiles.json": "application/json", "/tiles.webp": "image/webp"}
+        if path not in types:
             return self.send_error(404)
-        self.send((ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
+        self.send((docs / path[1:]).read_bytes(), types[path])
 
     def do_POST(self):
         if self.path != "/predict" or self.headers.get("X-Local") != "1":
@@ -54,7 +70,7 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", 0))
             if not 0 < n <= 20 * 1024**2:
                 raise ValueError()
-            data = classify(self.rfile.read(n))
+            data = classify(self.rfile.read(n), self.headers.get("X-Crop"))
         except (ValueError, OSError, SyntaxError, Image.DecompressionBombError):
             return self.send(b'{"error":"Choose a readable image under 20 MB and 32 megapixels."}', status=400)
         self.send(json.dumps(data).encode())

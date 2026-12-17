@@ -3,7 +3,14 @@ const drop = $('#drop'), input = $('input'), img = $('img');
 const msg = $('#status'), badge = $('header small');
 let seq = 0, species = [], session;
 
+const local = document.documentElement.hasAttribute('data-pytorch');
+let selectedFile;
 async function initialize() {
+  if (local) {
+    species = await (await fetch('./tiles.json')).json();
+    badge.textContent = '● PyTorch';
+    return;
+  }
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = new URL('vendor/', document.baseURI).href;
   const [model, labels] = await Promise.all([
@@ -75,6 +82,30 @@ const editor = $('#editor'), photo = $('#photo'), stage = $('#stage');
 const box = $('#box'), identify = $('#identify'), reset = $('#reset');
 let crop = null, drag = null;
 
+function step(n) {
+  [drop, editor, $('#summary')].forEach((el,i) => el.hidden = i !== n);
+  $('section').hidden = n !== 2;
+  $('article').classList.toggle('results', n === 2);
+  document.querySelectorAll('#steps span').forEach((el,i) => {
+    if (i === n) el.setAttribute('aria-current','step');
+    else el.removeAttribute('aria-current');
+  });
+  if (n === 1) {
+    fit();
+    $('#editor h2').focus({preventScroll:true});
+  }
+}
+
+$('#edit').onclick = () => { clearResults(); step(1); };
+$('#another').onclick = () => {
+  clearResults();
+  selectedFile = null;
+  URL.revokeObjectURL(img.src);
+  img.removeAttribute('src');
+  step(0);
+  drop.focus();
+};
+
 // Store edges as fractions of the original, independent of screen size.
 function region() {
   const w = img.naturalWidth, h = img.naturalHeight;
@@ -95,10 +126,10 @@ function update(next) {
   crop = next;
   box.hidden = !crop;
   reset.disabled = !crop;
-  identify.textContent = crop ? 'Identify crop' : 'Identify';
+  identify.textContent = crop ? 'Identify crop' : 'Use full image';
   $('#hint').textContent = crop
     ? 'Move the box or drag a corner to resize.'
-    : 'Drag to crop or identify the full image.';
+    : 'Drag a box around one Pokémon, or use the full image.';
   if (!crop) return;
   Object.assign(box.style, {
     left: crop.l*100+'%', top: crop.t*100+'%',
@@ -161,8 +192,7 @@ async function run(file) {
   clearResults();
   const id = seq;
   drag = null;
-  editor.hidden = true;
-  drop.hidden = false;
+  step(0);
   if (img.src) URL.revokeObjectURL(img.src);
   img.src = URL.createObjectURL(file);
   try {
@@ -172,34 +202,51 @@ async function run(file) {
       msg.textContent = 'Choose an image under 32 megapixels.';
       return;
     }
-    drop.hidden = true;
-    editor.hidden = false;
-    fit();
+    selectedFile = file;
     update(null);
-    identify.focus({preventScroll:true});
+    step(1);
   } catch {
     if (id === seq) msg.textContent = 'Could not open this image. Try another file.';
   }
 }
 
+async function classify() {
+  if (local) {
+    const res = await fetch('/predict', {
+      method:'POST', body:selectedFile,
+      headers:{'X-Local':'1', 'X-Crop':region().join(',')}
+    });
+    if (!res.ok) throw Error('Local inference failed');
+    return res.json();
+  }
+  if (!session) throw Error('Model unavailable');
+  const image = preprocess(img);
+  const start = performance.now();
+  const {logits} = await session.run({image});
+  const ms = performance.now() - start;
+  return {ms, predictions: rank(logits.data)};
+}
+
 identify.onclick = async () => {
+  if (editor.hidden || !selectedFile || drag) return;
   const id = ++seq;
   identify.disabled = true;
   try {
-    msg.textContent = session ? 'Identifying…' : 'Waiting for the model…';
+    msg.textContent = 'Identifying…';
     await ready;
     if (id !== seq) return;
-    if (!session) {
-      msg.textContent = 'Model unavailable. Check your connection and refresh.';
-      return;
-    }
-    const image = preprocess(img);
-    const start = performance.now();
-    const {logits} = await session.run({image});
-    const ms = performance.now() - start;
+    const data = await classify();
     if (id !== seq) return;
-    render({ms, predictions: rank(logits.data)});
-    msg.textContent = 'Adjust the selection or replace the image to try again.';
+    const canvas = $('#preview');
+    const [x,y,w,h] = region();
+    const scale = Math.min(1, 960 / Math.max(w,h));
+    canvas.width = Math.max(1, Math.round(w*scale));
+    canvas.height = Math.max(1, Math.round(h*scale));
+    canvas.getContext('2d').drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);
+    render(data);
+    step(2);
+    $('#edit').focus({preventScroll:true});
+    msg.textContent = 'Choose Edit crop to identify another part of this image.';
   } catch (error) {
     if (id !== seq) return;
     console.error(error);
